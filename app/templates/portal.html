@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal — {{ app_name }}</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a30;
+      --surface-2: #192340;
+      --border: #27355d;
+      --text: #eef2ff;
+      --muted: #9aa8cc;
+      --accent: #3b82f6;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1060px; margin: 0 auto; padding: 0 20px 60px; }
+    nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 24px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 15px; border-radius: 9px; font-weight: 600; font-size: 0.9rem;
+      border: 1px solid transparent; cursor: pointer; text-decoration: none; color: var(--text);
+    }
+    .btn-primary { background: var(--accent); }
+    .btn-ok { background: var(--ok); color: #052e16; }
+    .btn-outline { background: transparent; border-color: var(--border); }
+    .btn-danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.4); color: #fca5a5; padding: 5px 10px; font-size: 0.8rem; }
+    input, textarea, select {
+      width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border);
+      background: #0a0f1f; color: var(--text); font-family: inherit; font-size: 0.92rem;
+    }
+    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.83rem; }
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin: 10px 0 5px; font-weight: 600; }
+    .progress-wrap { background: #0a0f1f; border-radius: 999px; height: 12px; overflow: hidden; border: 1px solid var(--border); margin: 10px 0; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--ok)); }
+    .alert { padding: 12px 14px; border-radius: 10px; margin-bottom: 18px; font-size: 0.92rem; }
+    .alert-ok { background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7; }
+    .alert-warn { background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d; }
+    .alert-err { background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    code { background: #0a0f1f; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <a href="/" style="font-weight:800; font-size:1.15rem; color:var(--text); text-decoration:none;">⚡ {{ app_name }}</a>
+      <div style="display:flex; gap:10px; align-items:center;">
+        {% if user %}
+          <span style="color:var(--muted); font-size:0.88rem;">{{ user.email }}</span>
+          <form method="post" action="/portal/logout" style="margin:0;">
+            <button type="submit" class="btn btn-outline">Salir</button>
+          </form>
+        {% else %}
+          <a href="/" class="btn btn-outline">Inicio</a>
+        {% endif %}
+      </div>
+    </nav>
+
+    {% if flash_ok %}
+      <div class="alert alert-ok">{{ flash_ok }}</div>
+    {% endif %}
+    {% if flash_err %}
+      <div class="alert alert-err">{{ flash_err }}</div>
+    {% endif %}
+    {% if new_raw_key %}
+      <div class="alert alert-ok">
+        <strong>Tu nueva API Key (guárdala ahora, no se volverá a mostrar completa):</strong><br/>
+        <code style="display:inline-block; margin-top:6px; font-size:0.95rem; user-select:all;">{{ new_raw_key }}</code>
+      </div>
+    {% endif %}
+
+    {% if not user %}
+      <div class="grid-2">
+        <div class="card">
+          <h2 style="margin-top:0;">Crear cuenta gratis</h2>
+          <p style="color:var(--muted); font-size:0.9rem;">Obtén tu API Key al instante con 50 PDFs mensuales incluidos.</p>
+          <form method="post" action="/portal/register">
+            <label>Email</label>
+            <input name="email" type="email" required placeholder="dev@tuempresa.com" />
+            <label>Nombre / Empresa</label>
+            <input name="name" type="text" placeholder="Mi Proyecto" />
+            <button type="submit" class="btn btn-primary" style="margin-top:14px; width:100%;">Crear cuenta y generar API Key</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2 style="margin-top:0;">Ingresar a cuenta existente</h2>
+          <p style="color:var(--muted); font-size:0.9rem;">Valida tu acceso usando tu email y una de tus API Keys activas.</p>
+          <form method="post" action="/portal/login">
+            <label>Email</label>
+            <input name="email" type="email" required placeholder="dev@tuempresa.com" />
+            <label>API Key</label>
+            <input name="api_key" type="password" required placeholder="df_live_..." />
+            <button type="submit" class="btn btn-outline" style="margin-top:14px; width:100%;">Ingresar al Portal</button>
+          </form>
+        </div>
+      </div>
+    {% else %}
+      <div class="grid-2">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h2 style="margin:0;">Plan actual: {{ quota.plan_name }}</h2>
+            <span style="color:var(--ok); font-weight:700; font-size:0.88rem;">{{ user.status|upper }}</span>
+          </div>
+          <p style="color:var(--muted); margin:8px 0 4px;">
+            Uso del período: <strong>{{ quota.used }}</strong> / <strong>{{ quota.limit }}</strong> PDFs
+          </p>
+          {% set pct = ((quota.used / quota.limit) * 100) if quota.limit > 0 else 0 %}
+          <div class="progress-wrap">
+            <div class="progress-bar" style="width: {{ [pct, 100]|min }}%;"></div>
+          </div>
+          <p style="color:var(--muted); font-size:0.85rem; margin:6px 0 14px;">Restantes: {{ quota.remaining }} PDFs</p>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            {% for p in paid_plans %}
+              <form method="post" action="/portal/checkout" style="margin:0;">
+                <input type="hidden" name="plan_id" value="{{ p.id }}" />
+                <button type="submit" class="btn btn-primary">
+                  Subir a {{ p.name }} ({{ p.currency }} {{ "{:,.0f}".format(p.price) }})
+                </button>
+              </form>
+            {% endfor %}
+          </div>
+
+          {% if not mp_configured and app_env != "production" %}
+            <div class="alert alert-warn" style="margin-top:14px; margin-bottom:0;">
+              <strong>Modo desarrollo local (sin MP_ACCESS_TOKEN):</strong> puedes probar el flujo de upgrade aquí:
+              <form method="post" action="/portal/sandbox-activate" style="display:inline-flex; gap:8px; margin-top:8px;">
+                <select name="plan_id" style="width:auto; padding:6px 10px;">
+                  <option value="starter">Starter (1.500 PDFs)</option>
+                  <option value="pro">Pro (10.000 PDFs)</option>
+                  <option value="free">Free (50 PDFs)</option>
+                </select>
+                <button type="submit" class="btn btn-ok">Simular activación</button>
+              </form>
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="card">
+          <h2 style="margin-top:0;">API Keys</h2>
+          <form method="post" action="/portal/keys" style="display:flex; gap:8px; margin-bottom:14px;">
+            <input name="name" type="text" placeholder="Nombre de la key (ej. Producción)" />
+            <button type="submit" class="btn btn-primary" style="white-space:nowrap;">+ Nueva Key</button>
+          </form>
+          <table>
+            <thead>
+              <tr><th>Nombre</th><th>Prefijo</th><th>Estado</th><th></th></tr>
+            </thead>
+            <tbody>
+              {% for k in keys %}
+              <tr>
+                <td>{{ k.name }}</td>
+                <td><code>{{ k.key_prefix }}</code></td>
+                <td>{% if k.is_active %}Activa{% else %}<span style="color:var(--muted);">Revocada</span>{% endif %}</td>
+                <td style="text-align:right;">
+                  {% if k.is_active %}
+                  <form method="post" action="/portal/keys/{{ k.id }}/revoke" style="margin:0;">
+                    <button type="submit" class="btn btn-danger">Revocar</button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;">Playground en vivo (Prueba tu API ahora)</h2>
+        <p style="color:var(--muted); font-size:0.9rem;">Genera un PDF real usando tu sesión del portal sin gastar configuración externa.</p>
+        <form method="post" action="/portal/playground" target="_blank">
+          <div class="grid-2">
+            <div>
+              <label>Modo</label>
+              <select id="pg-mode" name="mode" onchange="togglePlaygroundMode()">
+                <option value="invoice">Plantilla: Factura (invoice)</option>
+                <option value="receipt">Plantilla: Recibo (receipt)</option>
+                <option value="report">Plantilla: Reporte (report)</option>
+                <option value="html">HTML directo</option>
+              </select>
+            </div>
+            <div>
+              <label>Tamaño de página</label>
+              <select name="page_size">
+                <option value="A4">A4</option>
+                <option value="LETTER">LETTER</option>
+              </select>
+            </div>
+          </div>
+          <label>Payload JSON o HTML</label>
+          <textarea id="pg-payload" name="payload" rows="11">{{ sample_invoice_json }}</textarea>
+          <button type="submit" class="btn btn-ok" style="margin-top:12px;">Generar y abrir PDF</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+
+  <script>
+    const SAMPLES = {
+      invoice: {{ sample_invoice_json|tojson }},
+      receipt: {{ sample_receipt_json|tojson }},
+      report: {{ sample_report_json|tojson }},
+      html: "<h1>Contrato de Servicio</h1><p>Documento generado vía <strong>DocuForge PDF API</strong>.</p><table><tr><th>Concepto</th><th>Valor</th></tr><tr><td>Plan Starter</td><td>1.500 PDFs/mes</td></tr></table>"
+    };
+    function togglePlaygroundMode() {
+      const mode = document.getElementById("pg-mode").value;
+      document.getElementById("pg-payload").value = SAMPLES[mode] || "";
+    }
+  </script>
+</body>
+</html>
